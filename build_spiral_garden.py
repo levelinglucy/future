@@ -146,8 +146,11 @@ def build_node(path: Path, root: Path, seeds: list[dict[str, Any]], anchors: lis
     if not matched_seeds and not matched_anchors:
         return None
 
-    score = sum(s["stability_score"] * s["activation_weight"] for s in matched_seeds)
-    score += sum(a["depth_score"] * ANCHOR_MULTIPLIER for a in matched_anchors)
+    try:
+        score = sum(s["stability_score"] * s["activation_weight"] for s in matched_seeds)
+        score += sum(a["depth_score"] * ANCHOR_MULTIPLIER for a in matched_anchors)
+    except OverflowError as exc:
+        raise ValueError("registry matches produce an overflowing total score") from exc
     if not finite_number(score):
         raise ValueError("registry matches produce an overflowing total score")
 
