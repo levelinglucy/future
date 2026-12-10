@@ -94,6 +94,38 @@ class SnapshotDiffTests(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertEqual(proc.stdout, "")
 
+    def test_matchless_node_is_not_builder_evidence(self):
+        empty = graph()
+        malformed = graph([node("n", "unmatched.txt", score=0)])
+        for old, new in ((empty, malformed), (malformed, empty)):
+            with self.subTest(old=old):
+                proc = self.run_cli(old, new)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertEqual(proc.stdout, "")
+                self.assertIn("has no recorded motifs", proc.stderr)
+
+        # Empty graph, zero score, and disconnected matched files are valid.
+        controls = [empty, graph([node("s", "seed.txt", ["x"], score=0),
+                                 node("a", "anchor.txt", anchors=["y"], score=0)])]
+        for valid in controls:
+            with self.subTest(valid=valid):
+                proc = self.run_cli(valid, valid)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout)["counts"]["nodes"]["changed"], 0)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            before, after, out = root / "before.json", root / "after.json", root / "diff.json"
+            before.write_text(json.dumps(empty), encoding="utf-8")
+            after.write_text(json.dumps(malformed), encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), str(before), str(after), "--out", str(out)],
+                capture_output=True, text=True, timeout=15,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertEqual(proc.stdout, "")
+            self.assertFalse(out.exists())
+
     def test_edge_evidence_must_be_justified_by_endpoint_motifs(self):
         valid = graph([
             node("a", "a.txt", ["x", "y"], ["🌱"]),
