@@ -213,7 +213,10 @@ changes. A path rename appears as removal plus addition, **not** a move.
 Both snapshots must represent comparable scan roots and registry definitions.
 Input with duplicate JSON keys, invalid compared fields, non-finite scores,
 duplicate IDs/locations or broken thread references is refused without
-printing a partial diff. Each thread must additionally agree with both endpoints'
+printing a partial diff. Every recorded node must contain at least one seed or
+anchor match, as in builder output; an empty graph and zero-valued scores
+remain valid. Matchless nodes in hand-authored snapshots are refused rather
+than silently dropped. Each thread must additionally agree with both endpoints'
 shared motif identifiers: its evidence must include precisely the shared seeds
 and anchors in builder order, its connection type must prefer anchors when
 present, and its strength must match the builder's formula. A plausible-looking

@@ -87,6 +87,8 @@ def load_graph(path: Path):
             "matched_anchors": valid_ids(node.get("matched_anchors"), f"node {index} matched_anchors"),
             "score": finite_number(node.get("score"), f"node {index} score"),
         }
+        if not nodes[location]["matched_seeds"] and not nodes[location]["matched_anchors"]:
+            raise ValueError(f"node {index} has no recorded motifs")
 
     threads = {}
     thread_ids = set()
